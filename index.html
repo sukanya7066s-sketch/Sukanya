@@ -1,0 +1,476 @@
+ <!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>รายการการยืม (Borrow)</title>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --error-bg: #fef2f2;
+      --error-border: #fecaca;
+      --error-text: #991b1b;
+      --ok-bg: #ecfdf5;
+      --ok-text: #065f46;
+      --warn-bg: #fffbeb;
+      --warn-text: #92400e;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    body {
+      margin: 0;
+      padding: 16px;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Noto Sans Thai", sans-serif;
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.5;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1024px;
+      margin: 0 auto;
+    }
+
+    .header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .header h1 {
+      margin: 0;
+      font-size: 1.35rem;
+      font-weight: 700;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .status-meta {
+      font-size: 0.875rem;
+      color: var(--muted);
+    }
+
+    button {
+      appearance: none;
+      min-height: 44px;
+      border: 1px solid var(--primary);
+      background-color: var(--primary);
+      color: #ffffff;
+      font-size: 0.875rem;
+      font-weight: 600;
+      padding: 8px 14px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: background-color 0.15s ease, opacity 0.15s ease;
+    }
+
+    button:hover:not(:disabled) {
+      background-color: var(--primary-hover);
+    }
+
+    button:disabled {
+      opacity: 0.6;
+      cursor: not-allowed;
+    }
+
+    /* [เพิ่มใหม่] สไตล์สำหรับแท็บเมนูหลัก / ค้นหา */
+    .tab-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 16px;
+    }
+
+    .tab-btn {
+      background-color: #ffffff;
+      color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .tab-btn:hover:not(:disabled) {
+      background-color: #f8fafc;
+    }
+
+    .tab-btn.is-active {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #ffffff;
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.is-active {
+      display: block;
+    }
+
+    .search-form {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 12px;
+      align-items: start;
+    }
+
+    .search-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 12px;
+      font-size: 0.85rem;
+      color: var(--muted);
+    }
+
+    .search-command-box {
+      margin-top: 10px;
+      padding: 10px 12px;
+      background-color: #f8fafc;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.78rem;
+      color: var(--text);
+      white-space: pre-wrap;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+    }
+
+    mark.hit {
+      background-color: #fef08a;
+      color: #1e293b;
+      padding: 0 2px;
+      border-radius: 3px;
+      font-weight: 600;
+    }
+
+    /* [เพิ่มใหม่] สไตล์สำหรับฟอร์มเพิ่มรายการยืม */
+    .form-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .borrow-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr auto;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    .field-group label {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text);
+    }
+
+    .field-group input,
+    .field-group select {
+      width: 100%;
+      min-height: 44px;
+      padding: 8px 12px;
+      font-size: 0.9rem;
+      color: var(--text);
+      background-color: #ffffff;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    .field-group input:focus,
+    .field-group select:focus {
+      border-color: var(--primary);
+    }
+
+    .field-group input.is-invalid {
+      border-color: #dc2626;
+    }
+
+    .field-error {
+      display: none;
+      font-size: 0.78rem;
+      color: var(--error-text);
+      margin-top: 2px;
+    }
+
+    .field-error.is-visible {
+      display: block;
+    }
+
+    .form-submit-wrap {
+      padding-top: 24px;
+    }
+
+    /* [เพิ่มใหม่] สไตล์สำหรับฟอร์มแก้ไขและปุ่มในแต่ละแถว */
+    .edit-card {
+      display: none;
+      background-color: var(--card);
+      border: 1px solid var(--primary);
+      border-radius: 12px;
+      box-shadow: 0 2px 6px rgba(37, 99, 235, 0.08);
+      padding: 14px 16px;
+      margin-bottom: 16px;
+    }
+
+    .edit-card.is-visible {
+      display: block;
+    }
+
+    .edit-title {
+      font-size: 0.95rem;
+      font-weight: 700;
+      margin-bottom: 10px;
+      color: var(--primary);
+    }
+
+    .edit-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr 160px auto;
+      gap: 12px;
+      align-items: start;
+    }
+
+    .edit-actions-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      padding-top: 24px;
+    }
+
+    .btn-secondary {
+      border-color: var(--border);
+      background-color: #ffffff;
+      color: var(--text);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background-color: #f8fafc;
+    }
+
+    .row-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+
+    .btn-sm {
+      min-height: 44px;
+      padding: 6px 10px;
+      font-size: 0.8rem;
+      border-radius: 8px;
+      font-weight: 600;
+    }
+
+    .btn-edit {
+      border-color: #cbd5e1;
+      background-color: #f8fafc;
+      color: #1e293b;
+    }
+
+    .btn-edit:hover:not(:disabled) {
+      background-color: #e2e8f0;
+    }
+
+    .btn-status {
+      border-color: #a7f3d0;
+      background-color: #ecfdf5;
+      color: #065f46;
+    }
+
+    .btn-status:hover:not(:disabled) {
+      background-color: #d1fae5;
+    }
+
+    .btn-delete {
+      border-color: #fecaca;
+      background-color: #fef2f2;
+      color: #991b1b;
+    }
+
+    .btn-delete:hover:not(:disabled) {
+      background-color: #fee2e2;
+    }
+
+    /* แผงแสดง Error บนหน้าจอ */
+    .error-panel {
+      display: none;
+      background-color: var(--error-bg);
+      border: 1px solid var(--error-border);
+      color: var(--error-text);
+      border-radius: 10px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+      font-size: 0.9rem;
+    }
+
+    .error-panel.is-visible {
+      display: block;
+    }
+
+    .error-title {
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+
+    .error-detail {
+      white-space: pre-wrap;
+      word-break: break-word;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 0.82rem;
+    }
+
+    .card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      overflow: hidden;
+    }
+
+    /* ป้องกันตารางล้นจอ iPad และหน้าจอขนาดกลาง */
+    .table-wrap {
+      width: 100%;
+      max-width: 100%;
+      overflow-x: clip;
+    }
+
+    table {
+      width: 100%;
+      max-width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      font-size: 0.875rem;
+    }
+
+    th, td {
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: top;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    th {
+      background-color: #f8fafc;
+      color: var(--muted);
+      font-weight: 600;
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+    }
+
+    /* [ปรับสัดส่วน] รวมคอลัมน์จัดการ (actions) ให้พอดีจอ iPad โดยไม่ล้น */
+    th:nth-child(1), td:nth-child(1) { width: 7%; }
+    th:nth-child(2), td:nth-child(2) { width: 19%; }
+    th:nth-child(3), td:nth-child(3) { width: 17%; }
+    th:nth-child(4), td:nth-child(4) { width: 12%; }
+    th:nth-child(5), td:nth-child(5) { width: 18%; }
+    th:nth-child(6), td:nth-child(6) { width: 27%; }
+
+    tbody tr:last-child td {
+      border-bottom: none;
+    }
+
+    tbody tr:hover {
+      background-color: #f8fafc;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+      background-color: var(--warn-bg);
+      color: var(--warn-text);
+    }
+
+    .badge.returned,
+    .badge.completed,
+    .badge.closed {
+      background-color: var(--ok-bg);
+      color: var(--ok-text);
+    }
+
+    .empty-row {
+      text-align: center;
+      color: var(--muted);
+      padding: 28px 12px;
+    }
+
+    /* [เพิ่มใหม่] มุมมองการ์ดสำหรับจอแคบกว่า 700px (iPad Split View / มือถือ) */
+    .cards-list {
+      display: none;
+    }
+
+    .item-card {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+      padding: 14px;
+      margin-bottom: 12px;
+    }
+
+    .item-card:last-child {
+      margin-bottom: 0;
+    }
+
+    .item-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .item-card-id {
+      font-size: 0.8rem;
+      font-weight: 700;
+      color: var(--muted);
+    }
+
+    .item-card-row {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      margin-bottom: 8px;
+      overflow-wrap: anywhere;
+      word-br
